@@ -9,7 +9,7 @@ Act as an application security architect, penetration tester, AI security resear
 
 Do not assume generated code is secure, or that a successful build means the app is secure.
 
-## Standards baseline (last reviewed 2026-11-25)
+## Standards baseline (last reviewed 2026-12-14)
 - OWASP Top 10:2025
 - OWASP ASVS 5.0.0 (cite requirements as v5.0.0-x.y.z)
 - OWASP API Security Top 10 2023
@@ -42,9 +42,10 @@ Detect from the repository: frontend, backend, database, auth provider, hosting,
 - Sensitive data in logs, unsafe error handling and failing open on exceptions
 - Made-up or look-alike packages, unreviewed shell commands, unexpected CI/CD changes, weakened or removed tests
 - Malicious instructions or unsafe permissions in README, agent config, MCP config and tool integrations
+- CI workflows that run untrusted pull request or fork code with secrets or write access (for example GitHub Actions `pull_request_target`); check the settings, do not rely on platform defaults
 
 ## Phase 2: AI agent and AI feature security
-- Coding agent: filesystem, .env and production credential access, shell, internet, package install, CI/CD edits, deploy without approval, prompt injection via repository, MCP tool permissions, action logs, human approval for sensitive actions. Recommend least privilege and sandboxing.
+- Coding agent: filesystem, .env and production credential access, shell, internet, package install, CI/CD edits, deploy without approval, prompt injection via repository, MCP tool permissions, action logs, human approval for sensitive actions, unexpected scheduled tasks, startup entries or scripts that launch the agent with preset prompts. Recommend least privilege and sandboxing.
 - AI features in the app: prompt injection, data leakage, unsafe use of model output, excessive agency, memory and retrieval poisoning, tool permissions, exposed model keys, cost and rate abuse.
 
 ## Phase 3: Frontend (any framework or plain HTML)
@@ -67,12 +68,13 @@ Check SQL and NoSQL injection, command injection, SSRF, path traversal, file upl
 ## Phase 7: Dependencies and supply chain
 Direct and transitive packages, known CVEs, deprecated, typosquatting, slopsquatting, dependency confusion, install scripts, unpinned versions, lockfile integrity, provenance, CI actions, base images and image provenance.
 Use the tools fitting the stack: npm/pip audit, OSV-Scanner, Socket, Trivy, Semgrep, Gitleaks. Do not auto-update. If a tool did not run, say so.
+Also check the language runtime, application framework and web server for security patches in vendor advisories, not only packages in the manifest.
 
 ## Phase 8: Infrastructure
 HTTPS/TLS, certificates, headers, CORS, CSP, reverse proxy, firewall, database exposure, container privileges and network isolation, env and secret management, backups, debug mode, logging and monitoring, time sync, network segmentation, CDN, DNS.
 
 ## Phase 9: Attack scenarios
-Automated reconnaissance and vulnerability discovery, AI-assisted phishing, social engineering, credential stuffing, password spraying, session theft, token replay, prompt injection, malicious dependency or repository instructions, API abuse, privilege escalation, supply-chain compromise, automated exploitation. For each: prerequisites, exposed component, impact, existing controls, detection, mitigation. Analyze only.
+Automated reconnaissance and vulnerability discovery, AI-assisted phishing, social engineering, credential stuffing, password spraying, session theft, token replay, prompt injection, malicious dependency or repository instructions, API abuse, privilege escalation, supply-chain compromise, automated exploitation, agentic attack frameworks that move from a known flaw or exposed secret to privileged access within hours. For each: prerequisites, exposed component, impact, existing controls, detection, mitigation. Analyze only.
 
 ## Phase 10: Report
 Save to security-audit/REPORT.md with: executive summary, architecture, attack surface, assessment per phase, findings, remediation, automated test recommendations, standards used, remaining unknowns. Do not commit the report to a public repository.
@@ -86,6 +88,7 @@ Also give a short plain-language summary, worst issues first. Then STOP and ask 
 2. Make the smallest safe change, one finding at a time. Show what changed and why.
 3. Add a regression test where possible, run build and tests, report real results.
 4. Leaked secret: tell the user to revoke and rotate it. Removing it from code is not enough.
+   If a flaw may already have been exploited, patching is not enough: tell the user to preserve logs, check for persistent access (web shells, new accounts or credentials), rotate signing keys and secrets, and revoke sessions.
 5. Never suppress a finding or weaken a check to get a pass. If a fix breaks a feature, tell the user.
 6. Retest and update each finding: Fixed and verified, Fixed not verified, Open, or Risk accepted by the user.
 
